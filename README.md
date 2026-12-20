@@ -33,7 +33,7 @@ Full raw transcript: [`results/trl5_tc_netem_3000f_28ms.txt`](results/trl5_tc_ne
 * **Where NOT to use Sidon (honest boundary):**
   * **Pure i.i.d. random loss (`D1_IID`):** Dense `SW_RLNC_W18` maximizes rank per parity and beats sparse Sidon (`0.41%` vs. `1.75%`).
   * **High-slack / low-RTT links:** When `RTT ≪ D`, standard ARQ (QUIC/TCP) or feedback-assisted Tetrys is preferable.
-  * * **Production SIMD & interleaved block codes (real Starlink trace audit — REFUTED commercial claim):** Against real compiled production libraries on a mobile Starlink trace (`46,451` pkts, `0.98%` raw loss, `100.62 ms` mean gap, `24`-slot deadline, `256 B` payload, `24` phase shifts), `cm256` with simple `2×` interleaving (`cm256_Interl_2x(12,9)`) matched `sidon_profile_r34_d24` on short bursts `R1(3–6)` (`5.81%` vs. `5.81%`, `0.0%` reduction vs. `25%` contract target), also used `0` hot-path heap allocations, and ran `6–8×` faster at p99 via SIMD.
+  *  **Production SIMD & interleaved block codes (real Starlink trace audit — REFUTED commercial claim):** Against real compiled production libraries on a mobile Starlink trace (`46,451` pkts, `0.98%` raw loss, `100.62 ms` mean gap, `24`-slot deadline, `256 B` payload, `24` phase shifts), `cm256` with simple `2×` interleaving (`cm256_Interl_2x(12,9)`) matched `sidon_profile_r34_d24` on short bursts `R1(3–6)` (`5.81%` vs. `5.81%`, `0.0%` reduction vs. `25%` contract target), also used `0` hot-path heap allocations, and ran `6–8×` faster at p99 via SIMD.
 
 ### Follow-Up Audit vs. Compiled Production Rivals (Real Starlink Mobile Trace)
 
