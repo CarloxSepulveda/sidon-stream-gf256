@@ -24,4 +24,5 @@ To request a commercial license quote or evaluation agreement:
 
 * **Organization:** CoSocial SpA (Concepción, Chile)
 * **Web:** https://cosocial.cl
+* **E-mail:** contacto@cosocial.cl
 * **Subject line:** `[Commercial License] sidon-stream-gf256`
