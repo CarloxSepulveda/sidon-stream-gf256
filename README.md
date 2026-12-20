@@ -33,6 +33,20 @@ Full raw transcript: [`results/trl5_tc_netem_3000f_28ms.txt`](results/trl5_tc_ne
 * **Where NOT to use Sidon (honest boundary):**
   * **Pure i.i.d. random loss (`D1_IID`):** Dense `SW_RLNC_W18` maximizes rank per parity and beats sparse Sidon (`0.41%` vs. `1.75%`).
   * **High-slack / low-RTT links:** When `RTT ≪ D`, standard ARQ (QUIC/TCP) or feedback-assisted Tetrys is preferable.
+  * * **Production SIMD & interleaved block codes (real Starlink trace audit — REFUTED commercial claim):** Against real compiled production libraries on a mobile Starlink trace (`46,451` pkts, `0.98%` raw loss, `100.62 ms` mean gap, `24`-slot deadline, `256 B` payload, `24` phase shifts), `cm256` with simple `2×` interleaving (`cm256_Interl_2x(12,9)`) matched `sidon_profile_r34_d24` on short bursts `R1(3–6)` (`5.81%` vs. `5.81%`, `0.0%` reduction vs. `25%` contract target), also used `0` hot-path heap allocations, and ran `6–8×` faster at p99 via SIMD.
+
+### Follow-Up Audit vs. Compiled Production Rivals (Real Starlink Mobile Trace)
+
+| Codec (Rate `3/4`, `256 B`, `D = 24`) | Global Loss | Short Bursts `R1(3–6)` | Isolated `R2(1–2)` | Long Outages `R3(≥7)` | Hot `malloc` | Decoder p99 | Bit Errors |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Sidon_r34_d24_det`** *(scalar C11)* | `0.29%` | `5.81%` | `10.76%` | `61.48%` | `0` | `1,900 ns` | `0` |
+| **`Sidon_r34_d24_stoch`** *(scalar C11)* | `0.21%` | `13.95%` | `8.11%` | `40.19%` | `0` | `2,600 ns` | `0` |
+| **`cm256_Interl_2x(12,9)`** *(SIMD RS)* | `0.34%` | **`5.81%`** | `9.82%` | `75.56%` | **`0`** | **`300 ns`** | `0` |
+| `cm256_RS(24,18)` *(SIMD RS)* | `0.38%` | `6.40%` | `8.08%` | `87.65%` | `0` | `300 ns` | `0` |
+| `cm256_RS(12,9)` *(non-interleaved RS)* | `0.52%` | `63.95%` | `9.29%` | `92.96%` | `0` | `300 ns` | `0` |
+| `Wirehair(24,18)` *(fountain)* | `0.38%` | `6.40%` | `8.08%` | `87.65%` | `10` | `4,000 ns` | `0` |
+
+> **Audit Status (Closed):** Because interleaved `cm256` matches short-burst recovery with zero hot-path allocations and `6–8×` lower latency, active commercial development of `sidon-stream-gf256` is **closed**. Lower residual loss on long outages (`R3 ≥ 7`, `40.19%` vs. `75.56%`) is recorded as a post-hoc observation on a small sample (`180` lost packets), not a validated commercial claim. This repository remains public as a clean, zero-dependency, bit-exact scalar C11 reference.
 
 ---
 
