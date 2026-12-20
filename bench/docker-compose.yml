@@ -1,0 +1,11 @@
+services:
+  sidon-udp-bench:
+    build:
+      context: ..
+      dockerfile: bench/Dockerfile
+    container_name: sidon_udp_bench
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ../results:/resultados

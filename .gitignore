@@ -1,0 +1,9 @@
+# Compiled binaries & build artifacts
+*.o
+*.out
+*.exe
+test_sidon_stream
+sidon_udp_bench
+prod_udp_bench
+results/*_latest.txt
+.DS_Store
