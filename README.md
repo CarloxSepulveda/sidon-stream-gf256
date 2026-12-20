@@ -1,47 +1,50 @@
 # sidon-stream-gf256
 
-**Zero-Feedback, Header-Only C11 Sparse Streaming FEC over $\mathbb{F}_{256}$ ($O(1)$ Static Memory, Zero `malloc`/`free`).**
+**Zero-Feedback, Header-Only C11 Sparse Streaming FEC over GF(256) (O(1) Static Memory, Zero `malloc`/`free`).**
 
-`sidon_stream_gf256.h` is a strict C11 (`-Wall -Wextra -Werror -Wpedantic`) sparse convolutional streaming Forward Error Correction (FEC) engine built for **real-time, deadline-constrained links with burst losses or asymmetric dual-path bonding** (e.g., BVLOS drones, teleoperated robotics, 5G + Starlink bonding, unidirectional telemetry) where retransmissions arrive too late ($\text{RTT} > D$).
+> **Live Browser Simulator (real GF(256) RREF decoding in real time):**  
+> **https://carloxsepulveda.github.io/sidon-stream-gf256/**
+
+`sidon_stream_gf256.h` is a strict C11 (`-Wall -Wextra -Werror -Wpedantic`) sparse convolutional streaming Forward Error Correction (FEC) engine built for **real-time, deadline-constrained links with burst losses or asymmetric dual-path bonding** (e.g., BVLOS drones, teleoperated robotics, 5G + Starlink bonding, unidirectional telemetry) where retransmissions arrive too late (`RTT > D`).
 
 * **Single header, zero dependencies:** drop `include/sidon_stream_gf256.h` into any C11/C++ or embedded project.
-* **Strictly bounded static RAM ($O(1)$):** `8.5 KiB` encoder + `17.7 KiB` decoder at 256 B payloads (`48.3 KiB` + `77.5 KiB` at 1500 B MTU), zero heap allocations (`malloc`/`free`).
-* **Proven zero-loss pruning bound:** $W_{\text{dec}}^* = \max(0, L_{\max} - K + 1) \implies$ active RREF basis rows $\le W_{\text{dec}}^* + 1 \le 16$.
+* **Strictly bounded static RAM (`O(1)`):** `8.5 KiB` encoder + `17.7 KiB` decoder at 256 B payloads (`48.3 KiB` + `77.5 KiB` at 1500 B MTU), zero heap allocations (`malloc`/`free`).
+* **Proven zero-loss pruning bound:** `W_dec* = max(0, L_max - K + 1)` → active RREF basis rows `≤ W_dec* + 1 ≤ 16`.
 * **Out-of-order UDP hardened (v1.2.0):** maintains full strict RREF under `57%–75%` packet reordering with `0` bit errors.
-* **Live interactive browser simulator:** open `docs/index.html` (or enable GitHub Pages on `/docs`) to run real $\mathbb{F}_{256}$ RREF decoding live in your browser.
+* **Live interactive browser simulator:** try it online at [carloxsepulveda.github.io/sidon-stream-gf256](https://carloxsepulveda.github.io/sidon-stream-gf256/) or open `docs/index.html` locally.
 
 ---
 
 ## 1. Real Linux `tc netem` UDP Benchmark (TRL 5)
 
-Measured over **real OS UDP sockets (`AF_INET`, `SOCK_DGRAM`)** across two isolated Linux network namespaces (`veth0` = 5G path with jitter, Gilbert-Elliott bursts, and packet reordering; `veth1` = Starlink parity path with 6% i.i.d. loss), `3,000` frames per profile (`9,000` source packets each; `81,000` source packets total), strict **`28 ms` playout deadline**, Rate `R = 3/4`, zero feedback ($\tau = \infty$).
+Measured over **real OS UDP sockets (`AF_INET`, `SOCK_DGRAM`)** across two isolated Linux network namespaces (`veth0` = 5G path with jitter, Gilbert-Elliott bursts, and packet reordering; `veth1` = Starlink parity path with 6% i.i.d. loss), `3,000` frames per profile (`9,000` source packets each; `81,000` source packets total), strict **`28 ms` playout deadline**, Rate `R = 3/4`, zero feedback (`τ = ∞`).
 
 Full raw transcript: [`results/trl5_tc_netem_3000f_28ms.txt`](results/trl5_tc_netem_3000f_28ms.txt).
 
 | Real `tc netem` Scenario (28 ms deadline) | `RS(12, 9)` *(MDS Block)* | `SW_RLNC_W18` *(Dense Tetrys-0FB)* | **`SIDON_3_4_STOCH`** *(6-tap Sparse)* | Reordered UDP Pkts | Decoder CPU (`µs/pkt`, Sidon vs. RLNC) | Bit Errors |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`D1_IID_28MS`** *(Pure i.i.d. loss — honest boundary)* | `2.24%` | **`0.41%`** | `1.75%` | `56.9%` | `1.68 µs` vs. `2.98 µs` (`1.78×`) | **`0`** |
-| **`D3_BURST_28MS`** *(Gilbert-Elliott bursts, $L_b = 4$)* | `11.13%` | `9.07%` | **`6.99%`** | `57.8%` | **`1.74 µs`** vs. `3.24 µs` (**`1.86×`**) | **`0`** |
-| **`D4_OUTAGE_28MS`** *(Long micro-outages, $L_b = 6$)* | `11.09%` | `11.03%` | **`9.27%`** | `58.6%` | **`1.42 µs`** vs. `3.36 µs` (**`2.36×`**) | **`0`** |
+| **`D3_BURST_28MS`** *(Gilbert-Elliott bursts, Lb = 4)* | `11.13%` | `9.07%` | **`6.99%`** | `57.8%` | **`1.74 µs`** vs. `3.24 µs` (**`1.86×`**) | **`0`** |
+| **`D4_OUTAGE_28MS`** *(Long micro-outages, Lb = 6)* | `11.09%` | `11.03%` | **`9.27%`** | `58.6%` | **`1.42 µs`** vs. `3.36 µs` (**`2.36×`**) | **`0`** |
 
 ### Key Takeaways & Honest Boundaries
 
 * **Where Sidon wins:** Under burst losses (`D3`) and micro-outages (`D4`) with strict deadlines, `SIDON_3_4_STOCH` cuts deadline packet loss by **`-22.9%` to `-16.0%`** vs. dense sliding-window RLNC (`SW_RLNC_W18`) and **`-37.2%` to `-16.4%`** vs. causal `RS(12, 9)`, while consuming **`~2×` less decoder CPU** (`~3.3×` faster end-to-end at 1500 B MTU: `~438 MB/s` / `~3.5 Gbps` on a single scalar C11 core, no manual SIMD).
 * **Where NOT to use Sidon (honest boundary):**
   * **Pure i.i.d. random loss (`D1_IID`):** Dense `SW_RLNC_W18` maximizes rank per parity and beats sparse Sidon (`0.41%` vs. `1.75%`).
-  * **High-slack / low-RTT links:** When $\text{RTT} \ll D$, standard ARQ (QUIC/TCP) or feedback-assisted Tetrys is preferable.
+  * **High-slack / low-RTT links:** When `RTT ≪ D`, standard ARQ (QUIC/TCP) or feedback-assisted Tetrys is preferable.
 
 ---
 
 ## 2. Built-In Profiles (`include/sidon_stream_gf256.h`)
 
-| Profile Constructor | Rate | Framing | Taps (Lags) | Max 1-Pkt Delay | Proven $W_{\text{dec}}^*$ | Max RREF Rows |
+| Profile Constructor | Rate | Framing | Taps (Lags) | Max 1-Pkt Delay | Proven `W_dec*` | Max RREF Rows |
 | :--- | :---: | :--- | :--- | :---: | :---: | :---: |
-| `sidon_profile_r12_d8()` | `1/2` | Piggyback | `{1, 3, 8}` | `17` | `8` | $\le 9$ |
-| `sidon_profile_r12_d8_1pkt()` | `1/2` | 1-pkt/slot | `{0, 1, 2}` | `8` | `2` | $\le 3$ |
-| `sidon_profile_r34_d24()` | `3/4` | 1-pkt/slot | `{0, 4, 8, 10, 12, 17}` *(Sidon $B_2$)* | `23` | `15` | $\le 16$ |
-| `sidon_profile_r34_d24_stoch()` | `3/4` | 1-pkt/slot | `{0, 3, 4, 5, 10, 17}` *(Default dual-path)* | `23` | `15` | $\le 16$ |
-| `sidon_profile_r45_d24()` | `4/5` | 1-pkt/slot | `{0, 1, 2, 3, 7, 9, 12, 18}` | `23` | `15` | $\le 16$ |
+| `sidon_profile_r12_d8()` | `1/2` | Piggyback | `{1, 3, 8}` | `17` | `8` | `≤ 9` |
+| `sidon_profile_r12_d8_1pkt()` | `1/2` | 1-pkt/slot | `{0, 1, 2}` | `8` | `2` | `≤ 3` |
+| `sidon_profile_r34_d24()` | `3/4` | 1-pkt/slot | `{0, 4, 8, 10, 12, 17}` *(Sidon B₂)* | `23` | `15` | `≤ 16` |
+| `sidon_profile_r34_d24_stoch()` | `3/4` | 1-pkt/slot | `{0, 3, 4, 5, 10, 17}` *(Default dual-path)* | `23` | `15` | `≤ 16` |
+| `sidon_profile_r45_d24()` | `4/5` | 1-pkt/slot | `{0, 1, 2, 3, 7, 9, 12, 18}` | `23` | `15` | `≤ 16` |
 
 ---
 
@@ -92,6 +95,6 @@ docker compose up --build
 `sidon-stream-gf256` is **dual-licensed** by **CoSocial SpA**:
 
 1. **Open Source License (`GNU AGPLv3`):** Free for open-source projects, academic research, evaluation, and benchmarks under the terms of the GNU Affero General Public License v3.0 or later (see [`LICENSE`](LICENSE)).
-2. **Commercial License:** If you wish to integrate `sidon_stream_gf256.h` into a **closed-source / proprietary product, embedded firmware, drone/robotics stack, or commercial SaaS** without AGPLv3 copyleft obligations—or need custom profiles, SIMD (`AVX2`/`NEON`) acceleration, or RTP/UDP integration—please see [`COMMERCIAL_LICENSE.md`](COMMERCIAL_LICENSE.md).
+2. **Commercial License:** If you wish to integrate `sidon_stream_gf256.h` into a **closed-source / proprietary product, embedded firmware, drone/robotics stack, or commercial SaaS** without AGPLv3 copyleft obligations—or need custom profiles, SIMD (`AVX2`/`NEON`) acceleration, or RTP/UDP integration—please see [`COMMERCIAL_LICENSE.md`](COMMERCIAL_LICENSE.md) or email `contacto@cosocial.cl`.
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) regarding contributions and CLA policy.
